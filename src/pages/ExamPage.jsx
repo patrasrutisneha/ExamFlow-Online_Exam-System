@@ -1,131 +1,92 @@
-
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect } from "react";
 
 import {
-  webQuestions,
-  dbmsQuestions,
-  networkQuestions,
-  pythonQuestions,
-  cQuestions,
-  javaQuestions,
-  osQuestions,
-  fundamentalsQuestions,
-  softwareEngineeringQuestions,
-  cyberQuestions,
-  dataStructuresQuestions,
-  computerOrganizationQuestions,
-  digitalElectronicsQuestions,
-  artificialIntelligenceQuestions,
-  machineLearningQuestions,
-  dataAnalyticsQuestions,
-  graphicsQuestions,
-  cloudQuestions,
-  iotQuestions,
-  mathematicsQuestions
+  upscCivilServicesQuestions,
+  upscNdaQuestions,
+  upscCdsQuestions,
+  sscCglQuestions,
+  sscChslQuestions,
+  sscMtsQuestions,
+  sscGdQuestions,
+  rrbNtpcQuestions,
+  rrbGroupDQuestions,
+  rrbAlpQuestions,
+  ibpsPoQuestions,
+  ibpsClerkQuestions,
+  sbiPoQuestions,
+  sbiClerkQuestions,
+  opscQuestions,
+  osscCglQuestions,
+  ossscRiQuestions,
+  odishaPoliceConstableQuestions,
+  odishaPoliceSiQuestions,
+  defenceAgniveerQuestions,
 } from "./questionBank";
 
-const subjectQuestionBank = [
-  { keywords: ["web development", "html", "css", "javascript"], questions: webQuestions },
-  { keywords: ["database management", "dbms", "sql"], questions: dbmsQuestions },
-  { keywords: ["computer networks", "networking"], questions: networkQuestions },
-  { keywords: ["python"], questions: pythonQuestions },
-  { keywords: ["c programming", "c language"], questions: cQuestions },
-  { keywords: ["java"], questions: javaQuestions },
-  { keywords: ["operating system", "operating systems"], questions: osQuestions },
-  { keywords: ["computer fundamentals", "basic computer", "ms office"], questions: fundamentalsQuestions },
-  { keywords: ["software engineering", "sdlc"], questions: softwareEngineeringQuestions },
-  { keywords: ["cyber security", "cybersecurity", "internet security"], questions: cyberQuestions },
-  { keywords: ["data structures", "dsa", "algorithms"], questions: dataStructuresQuestions },
-  { keywords: ["computer organization", "coa"], questions: computerOrganizationQuestions },
-  { keywords: ["digital electronics", "logic gates"], questions: digitalElectronicsQuestions },
-  { keywords: ["artificial intelligence", "ai basics"], questions: artificialIntelligenceQuestions },
-  { keywords: ["machine learning", "ml fundamentals"], questions: machineLearningQuestions },
-  { keywords: ["data analytics", "data analysis", "excel"], questions: dataAnalyticsQuestions },
-  { keywords: ["computer graphics", "graphics"], questions: graphicsQuestions },
-  { keywords: ["cloud computing", "cloud fundamentals"], questions: cloudQuestions },
-  { keywords: ["internet of things", "iot"], questions: iotQuestions },
-  { keywords: ["mathematics", "discrete mathematics"], questions: mathematicsQuestions }
-];
+function ExamPage({ exam, onBack, onSubmit }) {
+  const examTitle =
+    typeof exam === "string"
+      ? exam
+      : exam?.title || exam?.name || exam?.examName || "UPSC Civil Services";
 
-function getQuestionsForExam(exam) {
-  const searchText = `${exam?.title || ""} ${exam?.subject || ""}`.toLowerCase();
+  const questionBank = {
+    "UPSC Civil Services": upscCivilServicesQuestions,
+    "UPSC NDA": upscNdaQuestions,
+    "UPSC CDS": upscCdsQuestions,
+    "SSC CGL": sscCglQuestions,
+    "SSC CHSL": sscChslQuestions,
+    "SSC MTS": sscMtsQuestions,
+    "SSC GD Constable": sscGdQuestions,
+    "RRB NTPC": rrbNtpcQuestions,
+    "RRB Group D": rrbGroupDQuestions,
+    "RRB ALP": rrbAlpQuestions,
+    "IBPS PO": ibpsPoQuestions,
+    "IBPS Clerk": ibpsClerkQuestions,
+    "SBI PO": sbiPoQuestions,
+    "SBI Clerk": sbiClerkQuestions,
+    OPSC: opscQuestions,
+    "OSSC CGL": osscCglQuestions,
+    "OSSSC RI / ARI / Amin": ossscRiQuestions,
+    "Odisha Police Constable": odishaPoliceConstableQuestions,
+    "Odisha Police SI": odishaPoliceSiQuestions,
+    "Defence Agniveer": defenceAgniveerQuestions,
+  };
 
-  const matchedSubject = subjectQuestionBank.find((item) =>
-    item.keywords.some((keyword) => searchText.includes(keyword))
-  );
+  const selectedQuestions = questionBank[examTitle] || upscCivilServicesQuestions;
 
-  const selectedQuestions = matchedSubject?.questions || webQuestions;
-
-  return selectedQuestions.map((item, index) => ({
+  const questions = selectedQuestions.map((item, index) => ({
     id: index + 1,
     question: item[0],
     options: item[1],
-    answer: item[2]
+    answer: item[2],
   }));
-}
 
-function ExamPage({ exam, onBack, onSubmit }) {
-  const questions = useMemo(
-    () => getQuestionsForExam(exam),
-    [exam]
-  );
-
-  const durationMatch = String(exam?.duration || "30").match(/\d+/);
-  const duration = Math.max(1, Number(durationMatch?.[0]) || 30);
-  const totalMarks = Math.max(1, Number(exam?.marks) || 20);
-
-  const [current, setCurrent] = useState(0);
+  const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState({});
-  const [timeLeft, setTimeLeft] = useState(duration * 60);
+  const [timeLeft, setTimeLeft] = useState(30 * 60);
   const [submitted, setSubmitted] = useState(false);
-  const [finalScore, setFinalScore] = useState(0);
-  const [percentage, setPercentage] = useState(0);
+  const [result, setResult] = useState(null);
 
-  const handleSubmit = useCallback(() => {
-    if (submitted) return;
-
-    const correctAnswers = questions.reduce((total, question, index) => {
-      return total + (answers[index] === question.answer ? 1 : 0);
-    }, 0);
-
-    const score = Number(
-      ((correctAnswers / questions.length) * totalMarks).toFixed(2)
-    );
-
-    const resultPercentage = Number(
-      ((score / totalMarks) * 100).toFixed(2)
-    );
-
-    setFinalScore(score);
-    setPercentage(resultPercentage);
-    setSubmitted(true);
-
-    if (typeof onSubmit === "function") {
-      onSubmit({
-        examName: exam?.title || "Practice Exam",
-        score: score,
-        total: totalMarks,
-        percentage: resultPercentage
-      });
-    }
-  }, [submitted, questions, answers, totalMarks, onSubmit, exam]);
-
-  // Automatic countdown timer
+  // Timer
   useEffect(() => {
     if (submitted) return;
 
-    if (timeLeft <= 0) {
-      handleSubmit();
-      return;
-    }
+    const timer = setInterval(() => {
+      setTimeLeft((previousTime) => {
+        if (previousTime <= 1) {
+          clearInterval(timer);
+          handleSubmit();
+          return 0;
+        }
 
-    const timer = setTimeout(() => {
-      setTimeLeft((previous) => previous - 1);
+        return previousTime - 1;
+      });
     }, 1000);
 
-    return () => clearTimeout(timer);
-  }, [timeLeft, submitted, handleSubmit]);
+    return () => clearInterval(timer);
+  }, [submitted]);
 
+  // Timer format
   const formatTime = (seconds) => {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
@@ -135,315 +96,558 @@ function ExamPage({ exam, onBack, onSubmit }) {
     ).padStart(2, "0")}`;
   };
 
-  const selectAnswer = (optionIndex) => {
-    setAnswers((previous) => ({
-      ...previous,
-      [current]: optionIndex
+  // Select answer
+  const handleAnswer = (optionIndex) => {
+    if (submitted) return;
+
+    setAnswers((previousAnswers) => ({
+      ...previousAnswers,
+      [currentQuestion]: optionIndex,
     }));
   };
 
+  // Submit exam
+  const handleSubmit = () => {
+    if (submitted) return;
+
+    let correct = 0;
+
+    questions.forEach((question, index) => {
+      if (answers[index] === question.answer) {
+        correct++;
+      }
+    });
+
+    const wrong = Object.keys(answers).length - correct;
+    const unanswered = questions.length - Object.keys(answers).length;
+    const percentage = Math.round((correct / questions.length) * 100);
+
+    const finalResult = {
+      examName: examTitle,
+      totalQuestions: questions.length,
+      totalMarks: questions.length,
+      obtainedMarks: correct,
+      correctAnswers: correct,
+      wrongAnswers: wrong,
+      unanswered: unanswered,
+      percentage: percentage,
+      status: percentage >= 40 ? "PASS" : "FAIL",
+      date: new Date().toLocaleDateString(),
+      time: new Date().toLocaleTimeString(),
+    };
+
+    setResult(finalResult);
+    setSubmitted(true);
+
+    if (onSubmit) {
+      onSubmit(finalResult);
+    }
+  };
+
   const answeredCount = Object.keys(answers).length;
-  const currentQuestion = questions[current];
+
+  const current = questions[currentQuestion];
 
   // Result screen
-  if (submitted) {
+  if (submitted && result) {
     return (
-      <div style={{
-        minHeight: "100vh",
-        background: "#f1f5f9",
-        padding: "30px",
-        fontFamily: "Arial"
-      }}>
-        <div style={{
-          maxWidth: "650px",
-          margin: "40px auto",
-          background: "white",
-          padding: "35px",
-          borderRadius: "18px",
-          textAlign: "center",
-          boxShadow: "0 5px 20px rgba(0,0,0,0.08)"
-        }}>
-          <h1 style={{ color: "#4338ca" }}>Exam Completed!</h1>
+      <div style={styles.page}>
+        <div style={styles.resultCard}>
+          <h1 style={styles.resultHeading}>Exam Completed!</h1>
 
-          <p style={{ color: "#64748b" }}>
-            {exam?.title || "Practice Exam"}
-          </p>
+          <h2 style={styles.examName}>{examTitle}</h2>
 
-          <div style={{
-            margin: "30px auto",
-            padding: "25px",
-            background: "#eef2ff",
-            borderRadius: "15px"
-          }}>
-            <h2 style={{ color: "#4338ca", fontSize: "38px" }}>
-              {finalScore} / {totalMarks}
-            </h2>
-
-            <h3 style={{ color: "#1e293b" }}>
-              {percentage}% Score
-            </h3>
-          </div>
-
-          <p style={{ color: "#475569" }}>
-            Correct answers: {questions.reduce(
-              (total, question, index) =>
-                total + (answers[index] === question.answer ? 1 : 0),
-              0
-            )} / {questions.length}
-          </p>
-
-          <p style={{ color: "#475569" }}>
-            Answered questions: {answeredCount} / {questions.length}
-          </p>
-
-          <h2 style={{
-            color: percentage >= 50 ? "#16a34a" : "#dc2626"
-          }}>
-            {percentage >= 50 ? "PASS" : "FAIL"}
-          </h2>
-
-          <button
-            onClick={onBack}
+          <div
             style={{
-              marginTop: "20px",
-              padding: "13px 30px",
-              background: "#4338ca",
-              color: "white",
-              border: "none",
-              borderRadius: "8px",
-              cursor: "pointer",
-              fontSize: "16px"
+              ...styles.status,
+              background: result.status === "PASS" ? "#dcfce7" : "#fee2e2",
+              color: result.status === "PASS" ? "#15803d" : "#dc2626",
             }}
           >
-            Back to Dashboard
+            {result.status}
+          </div>
+
+          <h1 style={styles.score}>
+            {result.obtainedMarks} / {result.totalMarks}
+          </h1>
+
+          <p style={styles.percentage}>
+            Your Percentage: {result.percentage}%
+          </p>
+
+          <div style={styles.resultGrid}>
+            <div style={styles.resultBox}>
+              <h2 style={{ color: "#16a34a" }}>
+                {result.correctAnswers}
+              </h2>
+              <p>Correct Answers</p>
+            </div>
+
+            <div style={styles.resultBox}>
+              <h2 style={{ color: "#dc2626" }}>
+                {result.wrongAnswers}
+              </h2>
+              <p>Wrong Answers</p>
+            </div>
+
+            <div style={styles.resultBox}>
+              <h2 style={{ color: "#64748b" }}>
+                {result.unanswered}
+              </h2>
+              <p>Not Answered</p>
+            </div>
+          </div>
+
+          <p style={styles.dateText}>
+            Date: {result.date}
+          </p>
+
+          <p style={styles.dateText}>
+            Time: {result.time}
+          </p>
+
+          <button style={styles.backButton} onClick={onBack}>
+            Back to Exams
           </button>
         </div>
       </div>
     );
   }
 
-  // Question screen
+  // Exam screen
   return (
-    <div style={{
-      minHeight: "100vh",
-      background: "#f1f5f9",
-      padding: "25px",
-      fontFamily: "Arial"
-    }}>
-      <div style={{
-        maxWidth: "900px",
-        margin: "auto"
-      }}>
-        <div style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "15px"
-        }}>
+    <div style={styles.page}>
+      <div style={styles.container}>
+        <div style={styles.header}>
           <div>
-            <h1 style={{ color: "#4338ca" }}>ExamFlow</h1>
-            <h2 style={{ color: "#1e293b" }}>
-              {exam?.title || "Practice Exam"}
+            <h2 style={styles.heading}>ExamFlow</h2>
+            <p style={styles.examTitle}>{examTitle}</p>
+          </div>
+
+          <div
+            style={{
+              ...styles.timer,
+              color: timeLeft <= 60 ? "#dc2626" : "#1e293b",
+            }}
+          >
+            ⏱ {formatTime(timeLeft)}
+          </div>
+        </div>
+
+        <div style={styles.infoBar}>
+          <span>Total Questions: {questions.length}</span>
+          <span>Marks: {questions.length}</span>
+          <span>Answered: {answeredCount}</span>
+        </div>
+
+        <div style={styles.progressBackground}>
+          <div
+            style={{
+              ...styles.progressFill,
+              width: `${(answeredCount / questions.length) * 100}%`,
+            }}
+          />
+        </div>
+
+        <div style={styles.examLayout}>
+          <div style={styles.questionCard}>
+            <div style={styles.questionTop}>
+              <h3>
+                Question {currentQuestion + 1} of {questions.length}
+              </h3>
+
+              <span style={styles.marks}>1 Mark</span>
+            </div>
+
+            <h2 style={styles.questionText}>
+              {current.question}
             </h2>
+
+            <div style={styles.options}>
+              {current.options.map((option, index) => (
+                <button
+                  key={index}
+                  onClick={() => handleAnswer(index)}
+                  style={{
+                    ...styles.option,
+                    background:
+                      answers[currentQuestion] === index
+                        ? "#e0e7ff"
+                        : "#ffffff",
+                    border:
+                      answers[currentQuestion] === index
+                        ? "2px solid #4f46e5"
+                        : "1px solid #cbd5e1",
+                  }}
+                >
+                  <span style={styles.optionLetter}>
+                    {String.fromCharCode(65 + index)}.
+                  </span>
+                  {option}
+                </button>
+              ))}
+            </div>
+
+            <div style={styles.navigation}>
+              <button
+                style={styles.previousButton}
+                disabled={currentQuestion === 0}
+                onClick={() =>
+                  setCurrentQuestion((previous) => previous - 1)
+                }
+              >
+                Previous
+              </button>
+
+              {currentQuestion < questions.length - 1 ? (
+                <button
+                  style={styles.nextButton}
+                  onClick={() =>
+                    setCurrentQuestion((previous) => previous + 1)
+                  }
+                >
+                  Next
+                </button>
+              ) : (
+                <button
+                  style={styles.submitButton}
+                  onClick={handleSubmit}
+                >
+                  Submit Exam
+                </button>
+              )}
+            </div>
           </div>
 
-          <div style={{
-            background: timeLeft <= 60 ? "#fee2e2" : "#e0e7ff",
-            color: timeLeft <= 60 ? "#dc2626" : "#4338ca",
-            padding: "15px 22px",
-            borderRadius: "10px",
-            fontWeight: "bold",
-            fontSize: "20px"
-          }}>
-            ⏱️ {formatTime(timeLeft)}
-          </div>
-        </div>
+          <div style={styles.navigatorCard}>
+            <h3>Question Navigator</h3>
 
-        <div style={{
-          background: "white",
-          padding: "18px",
-          borderRadius: "12px",
-          marginTop: "20px"
-        }}>
-          <div style={{
-            display: "flex",
-            justifyContent: "space-between",
-            color: "#475569",
-            marginBottom: "10px"
-          }}>
-            <span>Question {current + 1} of {questions.length}</span>
-            <span>{answeredCount} Answered</span>
-          </div>
+            <div style={styles.numberGrid}>
+              {questions.map((question, index) => (
+                <button
+                  key={question.id}
+                  onClick={() => setCurrentQuestion(index)}
+                  style={{
+                    ...styles.numberButton,
+                    background:
+                      currentQuestion === index
+                        ? "#4f46e5"
+                        : answers[index] !== undefined
+                        ? "#16a34a"
+                        : "#e2e8f0",
+                    color:
+                      currentQuestion === index ||
+                      answers[index] !== undefined
+                        ? "#ffffff"
+                        : "#334155",
+                  }}
+                >
+                  {index + 1}
+                </button>
+              ))}
+            </div>
 
-          <div style={{
-            height: "9px",
-            background: "#e2e8f0",
-            borderRadius: "10px",
-            overflow: "hidden"
-          }}>
-            <div style={{
-              width: `${((current + 1) / questions.length) * 100}%`,
-              height: "100%",
-              background: "#6366f1",
-              transition: "width 0.3s"
-            }} />
-          </div>
-        </div>
+            <div style={styles.legend}>
+              <p>
+                <span style={{ ...styles.dot, background: "#16a34a" }} />
+                Answered
+              </p>
 
-        <div style={{
-          background: "white",
-          padding: "28px",
-          borderRadius: "15px",
-          marginTop: "20px",
-          boxShadow: "0 3px 12px rgba(0,0,0,0.06)"
-        }}>
-          <h3 style={{
-            color: "#1e293b",
-            lineHeight: "1.6",
-            marginBottom: "25px"
-          }}>
-            Q{current + 1}. {currentQuestion.question}
-          </h3>
+              <p>
+                <span style={{ ...styles.dot, background: "#e2e8f0" }} />
+                Not Answered
+              </p>
 
-          {currentQuestion.options.map((option, index) => (
+              <p>
+                <span style={{ ...styles.dot, background: "#4f46e5" }} />
+                Current Question
+              </p>
+            </div>
+
             <button
-              key={index}
-              onClick={() => selectAnswer(index)}
-              style={{
-                width: "100%",
-                textAlign: "left",
-                padding: "15px",
-                marginBottom: "12px",
-                borderRadius: "9px",
-                border: answers[current] === index
-                  ? "2px solid #4338ca"
-                  : "1px solid #cbd5e1",
-                background: answers[current] === index
-                  ? "#eef2ff"
-                  : "white",
-                color: "#1e293b",
-                cursor: "pointer",
-                fontSize: "15px"
-              }}
+              style={styles.finalSubmit}
+              onClick={handleSubmit}
             >
-              {String.fromCharCode(65 + index)}. {option}
-              {answers[current] === index ? "  ✓" : ""}
+              Submit Exam
             </button>
-          ))}
-
-          <div style={{
-            display: "flex",
-            justifyContent: "space-between",
-            gap: "12px",
-            flexWrap: "wrap",
-            marginTop: "25px"
-          }}>
-            <button
-              disabled={current === 0}
-              onClick={() => setCurrent((previous) => previous - 1)}
-              style={{
-                padding: "12px 22px",
-                background: current === 0 ? "#cbd5e1" : "#64748b",
-                color: "white",
-                border: "none",
-                borderRadius: "8px",
-                cursor: current === 0 ? "not-allowed" : "pointer"
-              }}
-            >
-              ← Previous
-            </button>
-
-            {current < questions.length - 1 ? (
-              <button
-                onClick={() => setCurrent((previous) => previous + 1)}
-                style={{
-                  padding: "12px 25px",
-                  background: "#4338ca",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "8px",
-                  cursor: "pointer"
-                }}
-              >
-                Next →
-              </button>
-            ) : (
-              <button
-                onClick={handleSubmit}
-                style={{
-                  padding: "12px 25px",
-                  background: "#16a34a",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "8px",
-                  cursor: "pointer"
-                }}
-              >
-                Submit Exam
-              </button>
-            )}
           </div>
         </div>
-
-        <div style={{
-          background: "white",
-          padding: "20px",
-          borderRadius: "12px",
-          marginTop: "20px"
-        }}>
-          <h3 style={{ color: "#1e293b" }}>Question Navigator</h3>
-
-          <div style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(42px, 1fr))",
-            gap: "9px",
-            marginTop: "15px"
-          }}>
-            {questions.map((question, index) => (
-              <button
-                key={question.id}
-                onClick={() => setCurrent(index)}
-                style={{
-                  padding: "10px",
-                  border: "none",
-                  borderRadius: "7px",
-                  background: answers[index] !== undefined
-                    ? "#16a34a"
-                    : current === index
-                      ? "#4338ca"
-                      : "#e2e8f0",
-                  color: answers[index] !== undefined || current === index
-                    ? "white"
-                    : "#1e293b",
-                  cursor: "pointer"
-                }}
-              >
-                {index + 1}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <button
-          onClick={handleSubmit}
-          style={{
-            width: "100%",
-            padding: "15px",
-            marginTop: "20px",
-            background: "#dc2626",
-            color: "white",
-            border: "none",
-            borderRadius: "9px",
-            fontSize: "16px",
-            cursor: "pointer"
-          }}
-        >
-          Submit Exam
-        </button>
       </div>
     </div>
   );
 }
+
+const styles = {
+  page: {
+    minHeight: "100vh",
+    background: "#f1f5f9",
+    padding: "25px",
+    fontFamily: "Arial, sans-serif",
+  },
+
+  container: {
+    maxWidth: "1200px",
+    margin: "auto",
+  },
+
+  header: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    background: "#ffffff",
+    padding: "20px",
+    borderRadius: "12px",
+    marginBottom: "15px",
+    gap: "15px",
+  },
+
+  heading: {
+    margin: 0,
+    color: "#4f46e5",
+    fontSize: "28px",
+  },
+
+  examTitle: {
+    margin: "6px 0 0",
+    color: "#475569",
+  },
+
+  timer: {
+    fontSize: "24px",
+    fontWeight: "bold",
+    background: "#e0e7ff",
+    padding: "12px 18px",
+    borderRadius: "8px",
+  },
+
+  infoBar: {
+    display: "flex",
+    justifyContent: "space-around",
+    flexWrap: "wrap",
+    gap: "10px",
+    background: "#ffffff",
+    padding: "15px",
+    borderRadius: "10px",
+    marginBottom: "12px",
+    fontWeight: "bold",
+    color: "#334155",
+  },
+
+  progressBackground: {
+    height: "8px",
+    background: "#cbd5e1",
+    borderRadius: "10px",
+    marginBottom: "20px",
+    overflow: "hidden",
+  },
+
+  progressFill: {
+    height: "100%",
+    background: "#16a34a",
+    transition: "width 0.3s",
+  },
+
+  examLayout: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) 280px",
+    gap: "20px",
+    alignItems: "start",
+  },
+
+  questionCard: {
+    background: "#ffffff",
+    padding: "25px",
+    borderRadius: "12px",
+    boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+  },
+
+  questionTop: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "10px",
+    color: "#334155",
+  },
+
+  marks: {
+    background: "#dcfce7",
+    color: "#15803d",
+    padding: "7px 12px",
+    borderRadius: "20px",
+    fontWeight: "bold",
+  },
+
+  questionText: {
+    fontSize: "21px",
+    lineHeight: "1.6",
+    margin: "25px 0",
+    color: "#0f172a",
+  },
+
+  options: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "12px",
+  },
+
+  option: {
+    width: "100%",
+    padding: "15px",
+    borderRadius: "8px",
+    textAlign: "left",
+    fontSize: "16px",
+    cursor: "pointer",
+    color: "#1e293b",
+  },
+
+  optionLetter: {
+    fontWeight: "bold",
+    marginRight: "10px",
+  },
+
+  navigation: {
+    display: "flex",
+    justifyContent: "space-between",
+    gap: "12px",
+    marginTop: "30px",
+  },
+
+  previousButton: {
+    padding: "12px 22px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#64748b",
+    color: "#ffffff",
+    cursor: "pointer",
+  },
+
+  nextButton: {
+    padding: "12px 28px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#4f46e5",
+    color: "#ffffff",
+    cursor: "pointer",
+  },
+
+  submitButton: {
+    padding: "12px 28px",
+    border: "none",
+    borderRadius: "8px",
+    background: "#16a34a",
+    color: "#ffffff",
+    cursor: "pointer",
+  },
+
+  navigatorCard: {
+    background: "#ffffff",
+    padding: "20px",
+    borderRadius: "12px",
+  },
+
+  numberGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(5, 1fr)",
+    gap: "9px",
+    marginTop: "20px",
+  },
+
+  numberButton: {
+    height: "38px",
+    border: "none",
+    borderRadius: "6px",
+    fontWeight: "bold",
+    cursor: "pointer",
+  },
+
+  legend: {
+    marginTop: "20px",
+    fontSize: "13px",
+    color: "#475569",
+  },
+
+  dot: {
+    display: "inline-block",
+    width: "10px",
+    height: "10px",
+    borderRadius: "50%",
+    marginRight: "8px",
+  },
+
+  finalSubmit: {
+    width: "100%",
+    padding: "13px",
+    background: "#16a34a",
+    color: "#ffffff",
+    border: "none",
+    borderRadius: "8px",
+    fontWeight: "bold",
+    cursor: "pointer",
+    marginTop: "15px",
+  },
+
+  resultCard: {
+    maxWidth: "650px",
+    margin: "30px auto",
+    background: "#ffffff",
+    padding: "30px",
+    borderRadius: "15px",
+    textAlign: "center",
+  },
+
+  resultHeading: {
+    color: "#4f46e5",
+  },
+
+  examName: {
+    color: "#334155",
+  },
+
+  status: {
+    display: "inline-block",
+    padding: "10px 30px",
+    borderRadius: "25px",
+    fontWeight: "bold",
+    margin: "15px",
+  },
+
+  score: {
+    fontSize: "45px",
+    color: "#4f46e5",
+    margin: "15px 0 5px",
+  },
+
+  percentage: {
+    fontSize: "20px",
+    fontWeight: "bold",
+  },
+
+  resultGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(3, 1fr)",
+    gap: "12px",
+    margin: "25px 0",
+  },
+
+  resultBox: {
+    background: "#f1f5f9",
+    padding: "15px 5px",
+    borderRadius: "10px",
+  },
+
+  dateText: {
+    color: "#64748b",
+  },
+
+  backButton: {
+    marginTop: "20px",
+    padding: "13px 25px",
+    background: "#4f46e5",
+    color: "#ffffff",
+    border: "none",
+    borderRadius: "8px",
+    cursor: "pointer",
+  },
+};
 
 export default ExamPage;
