@@ -67,14 +67,21 @@ function StudentDashboard({ student: loggedInStudent, onLogout }) {
     examsAttended > 0
       ? Math.round(
           myResults.reduce(
-            (sum, result) =>
-              sum +
-              Number(
+            (sum, result) => {
+              const percentage = Number(
                 result.percentage ??
-                (Number(result.total) > 0
-                  ? (Number(result.score) / Number(result.total)) * 100
-                  : 0)
-              ),
+                (
+                  Number(result.totalMarks ?? result.total) > 0
+                    ? (
+                        Number(result.obtainedMarks ?? result.score) /
+                        Number(result.totalMarks ?? result.total)
+                      ) * 100
+                    : 0
+                )
+              );
+
+              return sum + percentage;
+            },
             0
           ) / examsAttended
         )
@@ -86,16 +93,45 @@ function StudentDashboard({ student: loggedInStudent, onLogout }) {
 
   // Save examination result
   const saveResult = (examResult) => {
+    const obtained = Number(
+      examResult.obtainedMarks ?? examResult.score ?? 0
+    );
+
+    const totalMarks = Number(
+      examResult.totalMarks ??
+      examResult.total ??
+      examResult.totalQuestions ??
+      0
+    );
+
+    const percentage = Number(
+      examResult.percentage ??
+      (totalMarks > 0 ? (obtained / totalMarks) * 100 : 0)
+    );
+
     const newResult = {
       id: Date.now(),
       examName: examResult.examName || "Online Examination",
-      score: Number(examResult.score) || 0,
-      total: Number(examResult.total) || 0,
-      percentage: Number(examResult.percentage) || 0,
+
+      score: obtained,
+      total: totalMarks,
+      obtainedMarks: obtained,
+      totalMarks: totalMarks,
+
+      correctAnswers: Number(
+        examResult.correctAnswers ?? obtained
+      ),
+      wrongAnswers: Number(examResult.wrongAnswers ?? 0),
+      unanswered: Number(examResult.unanswered ?? 0),
+
+      percentage,
+      status: examResult.status || (percentage >= 40 ? "PASS" : "FAIL"),
+
       studentName: student.name,
       studentRoll: student.roll,
       studentCourse: student.course,
       studentEmail: student.email,
+
       date: new Date().toLocaleDateString(),
       time: new Date().toLocaleTimeString()
     };
@@ -323,20 +359,28 @@ function StudentDashboard({ student: loggedInStudent, onLogout }) {
 
               <tbody>
                 {recentResults.map((result, index) => {
-                  const percentage =
-                    Number(
-                      result.percentage ??
-                      (Number(result.total) > 0
-                        ? (Number(result.score) / Number(result.total)) * 100
-                        : 0)
-                    );
+                  const score = Number(
+                    result.obtainedMarks ?? result.score ?? 0
+                  );
+
+                  const total = Number(
+                    result.totalMarks ??
+                    result.total ??
+                    result.totalQuestions ??
+                    0
+                  );
+
+                  const percentage = Number(
+                    result.percentage ??
+                    (total > 0 ? (score / total) * 100 : 0)
+                  );
 
                   return (
                     <tr key={result.id || index}>
                       <td style={tdStyle}>{index + 1}</td>
                       <td style={tdStyle}>{result.examName}</td>
                       <td style={tdStyle}>
-                        {result.score}/{result.total}
+                        {score}/{total}
                       </td>
                       <td style={tdStyle}>
                         <span

@@ -325,7 +325,9 @@ function AdminDashboard({ onLogout }) {
     : 0;
 
   const highestMarks = students.length
-    ? Math.max(...students.map((student) => Number(student.marks || 0)))
+    ? Math.max(
+        ...students.map((student) => Number(student.marks || 0))
+      )
     : 0;
 
   // EXAM MANAGEMENT PAGE
@@ -354,7 +356,7 @@ function AdminDashboard({ onLogout }) {
         fontFamily: "Arial, sans-serif",
       }}
     >
-      {/* SEPARATE HEADER */}
+      {/* HEADER */}
       <header
         style={{
           background: "#172554",
@@ -368,7 +370,6 @@ function AdminDashboard({ onLogout }) {
           boxShadow: "0 3px 10px rgba(0,0,0,0.15)",
         }}
       >
-        {/* EXAMFLOW BRAND */}
         <div style={{ minWidth: "180px" }}>
           <h1
             style={{
@@ -393,7 +394,6 @@ function AdminDashboard({ onLogout }) {
           </p>
         </div>
 
-        {/* ADMIN DASHBOARD TITLE */}
         <div
           style={{
             textAlign: "center",
@@ -422,7 +422,6 @@ function AdminDashboard({ onLogout }) {
           </p>
         </div>
 
-        {/* LOGOUT BUTTON */}
         <button
           onClick={onLogout}
           style={{
@@ -490,65 +489,171 @@ function AdminDashboard({ onLogout }) {
           </div>
         </div>
 
-        {/* STUDENT PERFORMANCE CHART */}
+        {/* NEW STUDENT PERFORMANCE DESIGN */}
         <div
           style={{
             background: "white",
-            padding: "25px",
-            borderRadius: "14px",
-            marginTop: "25px",
-            marginBottom: "25px",
-            boxShadow: "0 3px 12px rgba(0,0,0,0.07)",
+            padding: "28px",
+            borderRadius: "18px",
+            marginTop: "28px",
+            marginBottom: "28px",
+            boxShadow: "0 5px 25px rgba(15,23,42,0.06)",
+            border: "1px solid #e2e8f0",
           }}
         >
-          <h2 style={{ color: "#172554" }}>
-            📈 Student Performance Overview
-          </h2>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "10px",
+              marginBottom: "25px",
+            }}
+          >
+            <div>
+              <h2 style={{ color: "#172554", margin: 0 }}>
+                Student Performance
+              </h2>
 
-          <p style={{ color: "#64748b" }}>
-            Student-wise academic marks comparison
-          </p>
-
-          {students.map((student) => (
-            <div key={student.id} style={{ marginTop: "20px" }}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  gap: "10px",
-                  marginBottom: "7px",
-                }}
-              >
-                <strong>{student.name}</strong>
-                <strong>{Number(student.marks || 0)}%</strong>
-              </div>
-
-              <div
-                style={{
-                  height: "13px",
-                  background: "#e2e8f0",
-                  borderRadius: "20px",
-                  overflow: "hidden",
-                }}
-              >
-                <div
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      Math.max(0, Number(student.marks || 0))
-                    )}%`,
-                    height: "100%",
-                    background: "#4f46e5",
-                    borderRadius: "20px",
-                    transition: "width 0.5s",
-                  }}
-                />
-              </div>
+              <p style={{ color: "#64748b", marginBottom: 0 }}>
+                Individual student academic performance
+              </p>
             </div>
-          ))}
+
+            <span
+              style={{
+                background: "#eff6ff",
+                color: "#2563eb",
+                padding: "9px 15px",
+                borderRadius: "20px",
+                fontSize: "13px",
+                fontWeight: "bold",
+              }}
+            >
+              {students.length} Students
+            </span>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: "18px",
+            }}
+          >
+            {students.map((student) => {
+              const score = Math.min(
+                100,
+                Math.max(0, Number(student.marks) || 0)
+              );
+
+              const color =
+                score >= 90
+                  ? "#059669"
+                  : score >= 75
+                  ? "#2563eb"
+                  : score >= 50
+                  ? "#d97706"
+                  : "#dc2626";
+
+              const status =
+                score >= 90
+                  ? "Excellent"
+                  : score >= 75
+                  ? "Very Good"
+                  : score >= 50
+                  ? "Good"
+                  : "Needs Improvement";
+
+              return (
+                <div
+                  key={student.id}
+                  style={{
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "16px",
+                    padding: "20px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "16px",
+                    transition: "0.3s",
+                  }}
+                >
+                  <div
+                    style={{
+                      width: "76px",
+                      height: "76px",
+                      minWidth: "76px",
+                      borderRadius: "50%",
+                      background: `conic-gradient(${color} ${score}%, #e2e8f0 ${score}%)`,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: "62px",
+                        height: "62px",
+                        borderRadius: "50%",
+                        background: "white",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontWeight: "bold",
+                        fontSize: "18px",
+                        color: color,
+                      }}
+                    >
+                      {score}%
+                    </div>
+                  </div>
+
+                  <div style={{ minWidth: 0 }}>
+                    <h3
+                      style={{
+                        margin: "0 0 7px",
+                        color: "#172554",
+                        fontSize: "15px",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {student.name}
+                    </h3>
+
+                    <p
+                      style={{
+                        margin: "0 0 8px",
+                        color: "#64748b",
+                        fontSize: "12px",
+                      }}
+                    >
+                      Roll: {student.roll}
+                    </p>
+
+                    <span
+                      style={{
+                        background: `${color}18`,
+                        color: color,
+                        padding: "5px 10px",
+                        borderRadius: "20px",
+                        fontSize: "11px",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      {status}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
           {students.length === 0 && (
-            <p>No student records available.</p>
+            <p style={{ color: "#64748b", textAlign: "center" }}>
+              No student records available.
+            </p>
           )}
         </div>
 

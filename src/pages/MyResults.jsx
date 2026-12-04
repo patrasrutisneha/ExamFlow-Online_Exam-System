@@ -3,14 +3,16 @@ function MyResults({ results = [], onBack }) {
   const totalExams = results.length;
 
   const totalObtained = results.reduce(
-    (sum, result) => sum + Number(result.score || 0),
-    0
-  );
+  (sum, result) =>
+    sum + Number(result.obtainedMarks ?? result.score ?? 0),
+  0
+);
 
   const totalPossible = results.reduce(
-    (sum, result) => sum + Number(result.total || 0),
-    0
-  );
+  (sum, result) =>
+    sum + Number(result.totalMarks ?? result.total ?? result.totalQuestions ?? 0),
+  0
+);
 
   const averagePercentage =
     totalPossible > 0
@@ -85,15 +87,14 @@ function MyResults({ results = [], onBack }) {
 
             <tbody>
               {results.map((result, index) => {
-                const score = Number(result.score || 0);
-                const total = Number(result.total || 0);
-
+                const score = Number(result.obtainedMarks ?? result.score ?? 0);
+const total = Number(result.totalMarks ?? result.total ?? result.totalQuestions ?? 0);
                 const percentage = Number(
                   result.percentage ??
                     (total > 0 ? (score / total) * 100 : 0)
                 );
 
-                const passed = percentage >= 50;
+                const passed = percentage >= 40;
 
                 return (
                   <tr key={index}>
